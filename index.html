@@ -272,6 +272,18 @@ function sound(){if(!au)return;const on=mode=='play',sp=s.v.length(),t=au.a.curr
 function start(){hold();s.wait=true;cap=null;$('cfg').hidden=true;mode='play';$('menu').style.display='none';$('go').blur();audio()}
 function pause(){record();mode='pause';keys={};$('menu').style.display='flex';$('ttl').removeAttribute('aria-label');$('ttl').textContent='Paused';$('go').textContent='Keep riding'}
 $('go').onclick=start;
+// on-screen buttons for phones and tablets
+const touch={};
+if(matchMedia('(pointer: coarse)').matches){
+ const css=document.createElement('style');css.textContent='.tp{position:fixed;z-index:10;display:none;gap:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.tp button,#tpause{margin:0;width:68px;height:68px;padding:0;border-radius:50%;background:#ffffff55;color:#fff;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#tpause{position:fixed;z-index:10;display:none;top:calc(80px + env(safe-area-inset-top,0px));right:14px;width:48px;height:48px}';document.head.append(css);
+ const make=(a,label,name)=>{const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',name);const off=()=>touch[a]=false;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch[a]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=off;b.oncontextmenu=e=>e.preventDefault();return b};
+ const left=document.createElement('div'),right=document.createElement('div');left.className=right.className='tp';left.style.left='14px';right.style.right='14px';right.style.display='none';
+ left.append(make('left','◀','Carve left'),make('right','▶','Carve right'));
+ right.style.gridTemplateColumns='68px 68px';right.append(make('up','▲','Tuck or front flip'),make('grab','Grab','Grab'),make('down','▼','Back flip'),make('jump','Jump','Jump'));
+ const p=document.createElement('button');p.id='tpause';p.textContent='II';p.setAttribute('aria-label','Pause');p.onclick=()=>pause();
+ document.body.append(left,right,p);
+ setInterval(()=>{const on=mode=='play';left.style.display=on?'flex':'none';right.style.display=on?'grid':'none';p.style.display=on?'block':'none';if(!on)for(const k in touch)touch[k]=false},100)}
+
 addEventListener('keydown',e=>{if(cap){e.preventDefault();if(e.code=='Escape'){cap=null;draw()}else if(cap.dev=='kb')assign(e.code);return}
  if(mode=='play'&&/Space|Arrow|Tab/.test(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;
  if(bind.kb.restart.includes(e.code)){reset();start()}else if(bind.kb.pause.includes(e.code)||e.code=='Escape')mode=='play'?pause():start()});
@@ -286,7 +298,7 @@ const save=()=>{try{localStorage.setItem('lld-controls',JSON.stringify(bind))}ca
 const btn=i=>pad&&pad.buttons[i]?pad.buttons[i].value:0;
 function axis(i,dz){const v=pad&&pad.axes[i]||0;return Math.abs(v)<dz?0:Math.sign(v)*(Math.abs(v)-dz)/(1-dz)}
 let mute={},hadPad=false;const hold=()=>mute={up:1,down:1,left:1,right:1};
-function inp(a){let v=padInp(a);if(mute[a]){if(v>0)v=0;else mute[a]=0}return bind.kb[a].some(c=>keys[c])?1:v}
+function inp(a){if(touch[a])return 1;let v=padInp(a);if(mute[a]){if(v>0)v=0;else mute[a]=0}return bind.kb[a].some(c=>keys[c])?1:v}
 function padInp(a){let v=0;const b=btn(bind.pad[a]);if(b>.08)v=Math.max(v,b);
  const x=axis(bind.stick,bind.dead),y=axis(bind.stick+1,Math.max(.5,bind.dead))*(bind.inv?-1:1),st={left:-x,right:x,up:-y,down:y}[a];if(st>0)v=Math.max(v,st);
  const d={up:12,down:13,left:14,right:15}[a];if(d&&!Object.values(bind.pad).includes(d))v=Math.max(v,btn(d));return v}
